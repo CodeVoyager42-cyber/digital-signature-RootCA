@@ -61,14 +61,11 @@ public class PdfSigningServiceImpl implements PdfSigningService {
         }
     }
 
-<<<<<<< HEAD
     @Override
     public X509Certificate getSigningCertificate() throws Exception {
         return keyStoreProvider.getSigningCertificate();
     }
 
-=======
->>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
     private static class PdfBoxSigner implements SignatureInterface {
 
         private final PrivateKey privateKey;
