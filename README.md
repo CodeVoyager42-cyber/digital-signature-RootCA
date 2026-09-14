@@ -1,0 +1,206 @@
+# PDF Digital Signature Service (PKCS#11)
+
+A production‑ready Spring Boot REST API that digitally signs PDF documents using a **PKCS#11 hardware security token** (HSM, smart card, or SoftHSM2 simulator).  
+The private key **never leaves the cryptographic device** — all signing operations happen inside the token.
+
+---
+
+## Architecture
+
+```
+┌──────────┐   POST /sign    ┌─────────────────┐   PKCS#11 C_Sign   ┌──────────────┐
+│  Client  │ ──────────────► │  Spring Boot     │ ────────────────► │  HSM / Token  │
+│          │ ◄────────────── │  REST API        │ ◄──────────────── │  (SoftHSM2)   │
+└──────────┘   signed PDF    └─────────────────┘   signature        └──────────────┘
+```
+
+### How It Works
+
+1. **Upload** – Client sends a PDF via `POST /sign` (multipart form-data).
+2. **Hash** – The service computes a SHA‑256 hash of the PDF content.
+3. **Sign** – The hash is sent to the PKCS#11 token; the token returns an RSA signature.
+4. **CMS Encode** – Bouncy Castle wraps the signature in a PKCS#7 (CMS) detached signature.
+5. **Embed** – PDFBox embeds the CMS signature into the PDF (incremental save).
+6. **Return** – The signed PDF is returned as a downloadable file.
+
+---
+
+## Tech Stack
+
+| Technology | Version | Purpose |
+|-----------|---------|---------|
+| Java | 17 | Runtime |
+| Spring Boot | 3.4.1 | REST framework |
+| Apache PDFBox | 3.0.1 | PDF manipulation & signature embedding |
+| Bouncy Castle | 1.78 | CMS/PKCS#7 signature structure |
+| Lombok | 1.18.30 | Boilerplate reduction |
+| SoftHSM2 | 2.6 | PKCS#11 token (development/testing) |
+
+---
+
+## Project Structure
+
+```
+src/main/java/com/example/pdf_signer/
+├── PdfSignerApplication.java        # Spring Boot entry point
+├── PdfSignerController.java         # REST endpoints
+├── PdfSigningService.java           # Signing logic & HSM integration
+├── Pkcs11Config.java                # PKCS#11 provider configuration
+src/main/resources/
+├── application.properties           # App config
+├── pkcs11.cfg                       # PKCS#11 library config
+```
+
+---
+
+## Quick Start (with SoftHSM2)
+
+> **Windows?** Jump to [Windows Quick Start](#windows-quick-start) — the app auto-detects Windows and uses the SoftHSM2 DLL + first token slot by default.
+
+### 1. Install SoftHSM2
+```bash
+sudo apt install softhsm2 opensc
+```
+
+### 2. Initialize a token
+```bash
+softhsm2-util --init-token --free --label "MyToken" --pin 123456 --so-pin 12345678
+```
+Note the slot number from the output.
+
+### 3. (Optional) Generate a signing key & certificate
+The service can auto-generate an RSA key pair **inside** the token on first use (alias `signingkey` by default). If you prefer to provision the key yourself:
+```bash
+keytool -keystore NONE -storetype PKCS11 \
+  -providerClass sun.security.pkcs11.SunPKCS11 \
+  -providerArg src/main/resources/pkcs11.cfg \
+  -genkeypair -alias signingkey -keyalg RSA -keysize 2048 \
+  -dname "CN=Test Signer, O=MyOrg, C=US" \
+  -storepass 123456 -keypass 123456
+```
+When the key is missing, the service generates it with `KeyPairGenerator.getInstance("RSA", SunPKCS11Provider)` and stores it on the token via `setKeyEntry(...)` — the private key never leaves SoftHSM. Set `pkcs11.generate-if-missing=false` to require a pre-provisioned key.
+
+### 4. Configure the application
+
+**`src/main/resources/pkcs11.cfg`**
+```properties
+name = SoftHSM
+library = /usr/lib/softhsm/libsofthsm2.so
+slot = YOUR_SLOT_NUMBER
+```
+
+**`src/main/resources/application.properties`**
+```properties
+pkcs11.pin=123456
+```
+
+### 5. Run
+```bash
+./mvnw spring-boot:run
+```
+
+### 6. Sign a PDF
+- Open `http://localhost:8080/` in your browser
+- Upload a PDF and click **Sign PDF**
+
+Or via cURL:
+```bash
+curl -F "file=@document.pdf" http://localhost:8080/sign --output signed.pdf
+```
+
+---
+
+## Windows Quick Start
+
+### 1. Install SoftHSM2 for Windows
+
+- Chocolatey: `choco install softhsm` (installs to `C:\Program Files\SoftHSM2`)
+- Or download the official Windows release from the SoftHSM2 GitHub releases page and unzip it.
+
+The DLL is usually at `C:\Program Files\SoftHSM2\lib\softhsm2.dll`. The app auto-detects this exact path (plus the x86 and `C:\SoftHSM2` variants), so normally no library config is needed.
+
+### 2. Initialize a token
+
+```powershell
+& "C:\Program Files\SoftHSM2\bin\softhsm2-util.exe" --init-token --free --label "MyToken" --pin 123456 --so-pin 12345678
+```
+
+List slots if you need the slot ID:
+```powershell
+& "C:\Program Files\SoftHSM2\bin\softhsm2-util.exe" --show-slots
+```
+
+> If SoftHSM2 can't find its config/token directory, set `SOFTHSM2_CONF` to your `softhsm2.conf` before running the commands above.
+
+### 3. Run
+
+On Windows the app defaults to the SoftHSM2 DLL above and the **first token slot** (`slotListIndex=0`), so a single-token setup works out of the box:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+If your token is **not** the first slot, pin it explicitly (env var or `--pkcs11.slot=...`):
+```powershell
+$env:PKCS11_LIBRARY = "C:\Program Files\SoftHSM2\lib\softhsm2.dll"
+$env:PKCS11_SLOT = "0"
+$env:PKCS11_PIN = "123456"
+.\mvnw.cmd spring-boot:run
+```
+
+### 4. Sign a PDF
+
+Same as on Linux:
+```powershell
+curl.exe -F "file=@document.pdf" http://localhost:8080/sign --output signed.pdf
+```
+
+The service auto-generates the `signingkey` RSA pair inside the token on first use.
+
+---
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/` | HTML upload form |
+| `POST` | `/sign` | Upload PDF (`file` param) → returns signed PDF |
+| `GET` | `/health` | Health check |
+
+---
+
+## Configuration Reference
+
+| Property | Env var | Description | Default |
+|----------|---------|-------------|---------|
+| `pkcs11.config-path` | `PKCS11_CONFIG_PATH` | Path to PKCS#11 config | `classpath:pkcs11.cfg` |
+| `pkcs11.pin` | `PKCS11_PIN` | Token user PIN | – |
+| `pkcs11.alias` | `PKCS11_ALIAS` | Key alias for search/retrieval/signing | `signingkey` |
+| `pkcs11.library` | `PKCS11_LIBRARY` | Overrides the PKCS#11 library path in the config (e.g. Windows DLL) | – |
+| `pkcs11.slot` | `PKCS11_SLOT` | Overrides the token slot number in the config | – |
+| `pkcs11.key-size` | – | RSA key size used when auto-generating a key | `2048` |
+| `pkcs11.generate-if-missing` | – | Generate a key on the token when the alias has none | `true` |
+| `pkcs11.cert-subject-dn` | – | RFC 2253 subject DN of the self-signed certificate | `CN=PDF Signer, O=MyOrg` |
+| `pkcs11.cert-validity-days` | – | Validity of the generated certificate | `3650` |
+
+All values can be provided as Spring properties, environment variables, or `--pkcs11.*` command-line arguments. When `pkcs11.library` or `pkcs11.slot` is set, a temporary config is generated from the base file with those values substituted.
+
+**Windows example** (SoftHSM2):
+```properties
+pkcs11.library=C:/Program Files/SoftHSM2/lib/softhsm2.dll
+pkcs11.slot=0
+```
+
+---
+
+## Production Considerations
+
+- ✅ Use a real HSM (Thales, Utimaco, YubiKey) instead of SoftHSM2
+- ✅ Store the PIN in a secrets manager (HashiCorp Vault, AWS Secrets Manager)
+- ✅ Add PKCS#11 session pooling for concurrent requests
+- ✅ Enable TLS on the REST endpoint
+- ✅ Add authentication/authorization to the API
+- ✅ Validate certificate trust chains before signing
+
+---
+
