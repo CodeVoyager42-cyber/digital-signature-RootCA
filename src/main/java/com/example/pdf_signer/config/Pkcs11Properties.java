@@ -5,12 +5,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "pkcs11")
 public class Pkcs11Properties {
 
+<<<<<<< HEAD
     public static final String DEFAULT_KEY_ALIAS = "signingkey";
 
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
     private String configPath = "classpath:pkcs11.cfg";
 
     private String pin;
 
+<<<<<<< HEAD
     private String alias = DEFAULT_KEY_ALIAS;
 
     private String library;
@@ -25,6 +29,8 @@ public class Pkcs11Properties {
 
     private int certValidityDays = 3650;
 
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
     public String getConfigPath() {
         return configPath;
     }
@@ -40,6 +46,7 @@ public class Pkcs11Properties {
     public void setPin(String pin) {
         this.pin = pin;
     }
+<<<<<<< HEAD
 
     public String getAlias() {
         return alias;
@@ -97,3 +104,6 @@ public class Pkcs11Properties {
         this.certValidityDays = certValidityDays;
     }
 }
+=======
+}
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc

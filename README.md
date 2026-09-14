@@ -55,8 +55,11 @@ src/main/resources/
 
 ## Quick Start (with SoftHSM2)
 
+<<<<<<< HEAD
 > **Windows?** Jump to [Windows Quick Start](#windows-quick-start) — the app auto-detects Windows and uses the SoftHSM2 DLL + first token slot by default.
 
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 ### 1. Install SoftHSM2
 ```bash
 sudo apt install softhsm2 opensc
@@ -68,8 +71,12 @@ softhsm2-util --init-token --free --label "MyToken" --pin 123456 --so-pin 123456
 ```
 Note the slot number from the output.
 
+<<<<<<< HEAD
 ### 3. (Optional) Generate a signing key & certificate
 The service can auto-generate an RSA key pair **inside** the token on first use (alias `signingkey` by default). If you prefer to provision the key yourself:
+=======
+### 3. Generate a signing key & certificate
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 ```bash
 keytool -keystore NONE -storetype PKCS11 \
   -providerClass sun.security.pkcs11.SunPKCS11 \
@@ -78,7 +85,10 @@ keytool -keystore NONE -storetype PKCS11 \
   -dname "CN=Test Signer, O=MyOrg, C=US" \
   -storepass 123456 -keypass 123456
 ```
+<<<<<<< HEAD
 When the key is missing, the service generates it with `KeyPairGenerator.getInstance("RSA", SunPKCS11Provider)` and stores it on the token via `setKeyEntry(...)` — the private key never leaves SoftHSM. Set `pkcs11.generate-if-missing=false` to require a pre-provisioned key.
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 
 ### 4. Configure the application
 
@@ -110,6 +120,7 @@ curl -F "file=@document.pdf" http://localhost:8080/sign --output signed.pdf
 
 ---
 
+<<<<<<< HEAD
 ## Windows Quick Start
 
 ### 1. Install SoftHSM2 for Windows
@@ -159,6 +170,8 @@ The service auto-generates the `signingkey` RSA pair inside the token on first u
 
 ---
 
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 ## API Endpoints
 
 | Method | Path | Description |
@@ -171,6 +184,7 @@ The service auto-generates the `signingkey` RSA pair inside the token on first u
 
 ## Configuration Reference
 
+<<<<<<< HEAD
 | Property | Env var | Description | Default |
 |----------|---------|-------------|---------|
 | `pkcs11.config-path` | `PKCS11_CONFIG_PATH` | Path to PKCS#11 config | `classpath:pkcs11.cfg` |
@@ -190,6 +204,12 @@ All values can be provided as Spring properties, environment variables, or `--pk
 pkcs11.library=C:/Program Files/SoftHSM2/lib/softhsm2.dll
 pkcs11.slot=0
 ```
+=======
+| Property | Description | Default |
+|----------|-------------|---------|
+| `pkcs11.config-path` | Path to PKCS#11 config | `classpath:pkcs11.cfg` |
+| `pkcs11.pin` | Token user PIN | – |
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 
 ---
 

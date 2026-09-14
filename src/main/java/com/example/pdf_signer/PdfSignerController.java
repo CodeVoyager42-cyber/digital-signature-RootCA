@@ -3,6 +3,7 @@ package com.example.pdf_signer;
 import com.example.pdf_signer.service.PdfSigningService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+<<<<<<< HEAD
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,12 +21,21 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+=======
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
 @RestController
 public class PdfSignerController {
 
     private static final Logger log = LoggerFactory.getLogger(PdfSignerController.class);
+<<<<<<< HEAD
     private static final byte[] PDF_MAGIC = {'%', 'P', 'D', 'F'};
 
+=======
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
     private final PdfSigningService signingService;
 
     public PdfSignerController(PdfSigningService signingService) {
@@ -43,6 +53,7 @@ public class PdfSignerController {
         return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(html);
     }
 
+<<<<<<< HEAD
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         Map<String, String> body = new LinkedHashMap<>();
@@ -132,3 +143,21 @@ public class PdfSignerController {
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
     }
 }
+=======
+    @PostMapping("/sign")
+    public ResponseEntity<?> sign(@RequestParam("file") MultipartFile file) {
+        try {
+            log.info("Signing file: {}", file.getOriginalFilename());
+            byte[] signed = signingService.signPdf(file.getBytes());
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDisposition(ContentDisposition.attachment()
+                    .filename("signed_" + file.getOriginalFilename()).build());
+            return ResponseEntity.ok().headers(headers).body(signed);
+        } catch (Exception e) {
+            log.error("Error: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError().body("{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+}
+>>>>>>> 301af74c374c0f73a1fb8cdd83d38026b99569dc
