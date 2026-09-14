@@ -1,5 +1,21 @@
 $ErrorActionPreference = 'Stop'
 
+# Load optional local secrets (gitignored: *.env, e.g. .pkcs11.env).
+# This is the ONLY place the HSM PIN may live locally - never in Git.
+if (-not $env:PKCS11_PIN) {
+    $secretsFile = Join-Path $PSScriptRoot '.pkcs11.env'
+    if (Test-Path $secretsFile) {
+        Get-Content $secretsFile | ForEach-Object {
+            if ($_ -match '^\s*([^#=][^=]*)=(.*)$') {
+                [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
+            }
+        }
+    }
+}
+if (-not $env:PKCS11_PIN) {
+    Write-Host 'WARNING: PKCS11_PIN is not set. Create a local .pkcs11.env (gitignored) with PKCS11_PIN=... or set the environment variable.' -ForegroundColor Yellow
+}
+
 $softhsmRoots = @(
     'D:\SoftHSM2',
     'C:\Program Files\SoftHSM2',

@@ -117,6 +117,8 @@ Set-ExecutionPolicy -Scope Process Bypass   # if PowerShell blocks the script
 
 `run.ps1` sets `SOFTHSM2_CONF`, adds SoftHSM2's `bin`/`lib` and a JDK to `PATH`, then runs `mvnw.cmd spring-boot:run`.
 
+> **HSM PIN (never committed!)** — the PIN is supplied at runtime via the `PKCS11_PIN` environment variable; there is **no PIN in any Git file**. For local dev, `run.ps1` picks it up from a gitignored `.pkcs11.env` file (create it with `PKCS11_PIN=123456`), or you can set `$env:PKCS11_PIN` yourself. In production, inject it via a secrets manager (Vault, AWS/GCP/Azure secrets) — the app fails fast at startup if it's missing.
+
 Without the script, the equivalent is:
 
 ```powershell
@@ -189,7 +191,7 @@ curl -F "file=@document.pdf" http://localhost:8080/sign --output signed.pdf
 | Property                  | Env var             | Description                                            | Default |
 |---------------------------|---------------------|--------------------------------------------------------|---------|
 | `pkcs11.config-path`      | `PKCS11_CONFIG_PATH`| Base PKCS#11 config file                               | `classpath:pkcs11.cfg` |
-| `pkcs11.pin`              | `PKCS11_PIN`        | Token user PIN                                         | – (required) |
+| `pkcs11.pin`              | `PKCS11_PIN`        | Token user PIN (**env/secrets manager only — never hardcode**) | required |
 | `pkcs11.alias`            | `PKCS11_ALIAS`      | Key alias used for search/signing                      | `signingkey` |
 | `pkcs11.library`          | `PKCS11_LIBRARY`    | Override the PKCS#11 library (e.g. Windows DLL)        | auto-detected on Windows |
 | `pkcs11.slot`             | `PKCS11_SLOT`       | Override the token slot number                         | auto (`slotListIndex=0` on Windows) |
